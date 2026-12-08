@@ -15,6 +15,7 @@ class FakeAccessStore implements AccessStore {
 class FakeAppBiometrics implements AppBiometrics {
   bool available = false;
   bool keyRemoved = false;
+  int authenticationRequests = 0;
   BiometricResult result = BiometricResult.success;
   Future<BiometricResult>? pending;
 
@@ -22,8 +23,10 @@ class FakeAppBiometrics implements AppBiometrics {
   Future<bool> isAvailable() async => available;
 
   @override
-  Future<BiometricResult> authenticate({required bool enroll}) async =>
-      await pending ?? result;
+  Future<BiometricResult> authenticate({required bool enroll}) async {
+    authenticationRequests++;
+    return await pending ?? result;
+  }
 
   @override
   Future<void> removeKey() async {

@@ -26,6 +26,59 @@ void main() {
     expect(store.record, isNull);
   });
 
+  testWidgets('biometrics prompt once per lock screen in the foreground', (
+    tester,
+  ) async {
+    final store = FakeAccessStore();
+    await tester.runAsync(() async {
+      final setup = LocalAccess(
+        store: store,
+        biometrics: FakeAppBiometrics()..available = true,
+      );
+      await setup.load();
+      await setup.createPassword('minha senha');
+      await setup.enableBiometrics();
+      await setup.setLockDelay(Duration.zero);
+      setup.dispose();
+    });
+    final biometrics = FakeAppBiometrics()..result = BiometricResult.canceled;
+    final access = LocalAccess(store: store, biometrics: biometrics);
+    await _pumpApp(tester, access);
+
+    expect(biometrics.authenticationRequests, 1);
+    expect(find.text('Conteúdo financeiro'), findsNothing);
+    final passwordButton = find.widgetWithText(FilledButton, 'Desbloquear');
+    final biometricButton = find.widgetWithText(
+      OutlinedButton,
+      'Usar biometria',
+    );
+    expect(tester.widget<FilledButton>(passwordButton).onPressed, isNotNull);
+    expect(
+      tester.getTopLeft(biometricButton).dy,
+      greaterThan(tester.getBottomLeft(passwordButton).dy),
+    );
+
+    _resume(tester);
+    await tester.pumpAndSettle();
+    expect(biometrics.authenticationRequests, 1);
+
+    biometrics.result = BiometricResult.success;
+    await tester.tap(biometricButton);
+    await tester.pumpAndSettle();
+    expect(biometrics.authenticationRequests, 2);
+    expect(find.text('Conteúdo financeiro'), findsOneWidget);
+
+    _leave(tester);
+    await tester.pumpAndSettle();
+    expect(biometrics.authenticationRequests, 2);
+    expect(find.text('Conteúdo financeiro'), findsNothing);
+
+    _resume(tester);
+    await tester.pumpAndSettle();
+    expect(biometrics.authenticationRequests, 3);
+    expect(find.text('Conteúdo financeiro'), findsOneWidget);
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   testWidgets(
     'a brief absence preserves the route and immediate locking removes it',
     (tester) async {
@@ -44,6 +97,7 @@ void main() {
 
       expect(find.text('Bem-vindo de volta'), findsOneWidget);
       expect(find.text('Conteúdo financeiro'), findsNothing);
+      expect(find.text('Usar biometria'), findsNothing);
       await tester.runAsync(() => access.unlockWithPassword('minha senha'));
       await tester.pumpAndSettle();
 

@@ -62,7 +62,9 @@ class _ProtectedAppState extends State<_ProtectedApp> {
   @override
   Widget build(BuildContext context) {
     if (!widget.access.unlocked) {
-      return Overlay.wrap(child: _AccessScreen(access: widget.access));
+      return Overlay.wrap(
+        child: _AccessScreen(access: widget.access, covered: _covered),
+      );
     }
     return Stack(
       fit: StackFit.expand,
@@ -88,9 +90,10 @@ class _ProtectedAppState extends State<_ProtectedApp> {
 }
 
 class _AccessScreen extends StatefulWidget {
-  const _AccessScreen({required this.access});
+  const _AccessScreen({required this.access, required this.covered});
 
   final LocalAccess access;
+  final bool covered;
 
   @override
   State<_AccessScreen> createState() => _AccessScreenState();
@@ -98,6 +101,39 @@ class _AccessScreen extends StatefulWidget {
 
 class _AccessScreenState extends State<_AccessScreen> {
   String? _biometricMessage;
+  bool _triedBiometricsAutomatically = false;
+
+  bool get _canAutoPrompt {
+    final access = widget.access;
+    return !_triedBiometricsAutomatically &&
+        !widget.covered &&
+        access.ready &&
+        !access.unlocked &&
+        !access.busy &&
+        !access.offerBiometrics &&
+        access.biometricsEnabled;
+  }
+
+  void _scheduleBiometricPrompt() {
+    if (!_canAutoPrompt) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_canAutoPrompt) return;
+      _triedBiometricsAutomatically = true;
+      _useBiometrics();
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleBiometricPrompt();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AccessScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _scheduleBiometricPrompt();
+  }
 
   Future<void> _useBiometrics({bool enroll = false}) async {
     setState(() => _biometricMessage = null);
@@ -216,10 +252,13 @@ class _AccessScreenState extends State<_AccessScreen> {
                       if (_biometricMessage case final message?)
                         AccessMessage(message),
                       if (access.biometricsEnabled)
-                        OutlinedButton.icon(
-                          onPressed: access.busy ? null : _useBiometrics,
-                          icon: const Icon(Symbols.fingerprint_rounded),
-                          label: const Text('Usar biometria'),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: OutlinedButton.icon(
+                            onPressed: access.busy ? null : _useBiometrics,
+                            icon: const Icon(Symbols.fingerprint_rounded),
+                            label: const Text('Usar biometria'),
+                          ),
                         ),
                       const ExpansionTile(
                         tilePadding: EdgeInsets.zero,
