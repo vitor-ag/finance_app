@@ -276,6 +276,7 @@ class _SalaryFormState extends ConsumerState<_SalaryForm> {
             validator: (value) =>
                 value?.trim().isNotEmpty == true ? null : 'Informe o nome.',
           ),
+          const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             initialValue: account,
             isExpanded: true,
@@ -288,6 +289,7 @@ class _SalaryFormState extends ConsumerState<_SalaryForm> {
             ],
             onChanged: (value) => setState(() => _account = value),
           ),
+          const SizedBox(height: 12),
           OutlinedButton(
             onPressed: () async {
               final date = await showDatePicker(
@@ -313,7 +315,7 @@ class _SalaryFormState extends ConsumerState<_SalaryForm> {
             ('Descontos nesta parcela', _discounts),
           ])
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 12),
               child: TextFormField(
                 controller: controller,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -329,7 +331,7 @@ class _SalaryFormState extends ConsumerState<_SalaryForm> {
                     : null,
               ),
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           if (amounts != null) ...[
             const Text('Líquido'),
             MoneyText(amounts.net),

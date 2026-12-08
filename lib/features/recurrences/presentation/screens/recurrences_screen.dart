@@ -216,6 +216,7 @@ class RecurrencesScreen extends ConsumerWidget {
                           }
                         },
                       ),
+                      const SizedBox(height: 12),
                       TextField(
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
@@ -525,12 +526,12 @@ class _EditRecurrenceState extends ConsumerState<_EditRecurrence> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
+          spacing: 12,
           children: [
             Text(
               'Editar recorrência',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 12),
             TextFormField(
               initialValue: _name,
               decoration: const InputDecoration(labelText: 'Nome'),
@@ -538,7 +539,6 @@ class _EditRecurrenceState extends ConsumerState<_EditRecurrence> {
               validator: (value) =>
                   _name.trim().isEmpty ? 'Informe um nome.' : null,
             ),
-            const SizedBox(height: 12),
             TextFormField(
               initialValue: _amount,
               decoration: const InputDecoration(labelText: r'Valor (R$)'),

@@ -339,9 +339,9 @@ class _BackupPasswordState extends State<_BackupPassword> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
         children: [
           Text(widget.detail),
-          const SizedBox(height: 12),
           TextFormField(
             controller: _password,
             obscureText: true,

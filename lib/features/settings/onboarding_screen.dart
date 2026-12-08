@@ -165,6 +165,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             key: _form,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
               children: [
                 TextFormField(
                   controller: _name,
@@ -177,7 +178,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   decoration: InputDecoration(labelText: 'Moeda'),
                   child: Text('Real brasileiro (BRL)'),
                 ),
-                const SizedBox(height: 12),
                 TextFormField(
                   controller: _account,
                   decoration: const InputDecoration(labelText: 'Nome da conta'),

@@ -132,6 +132,8 @@ Future<void> _cardForm(
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
             children: [
               TextField(
                 controller: name,
@@ -462,6 +464,7 @@ Future<void> _purchaseForm(
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            spacing: 12,
             children: [
               TextField(
                 controller: description,

@@ -128,7 +128,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                       : null;
                 },
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               TextFormField(
                 initialValue: _target,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -141,7 +141,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                 validator: _validateTarget,
               ),
               if (widget.goal == null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 TextFormField(
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -207,6 +207,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                   );
                 },
               ),
+              const SizedBox(height: 12),
               DropdownButtonFormField<int>(
                 initialValue:
                     eligibleAccounts.any((account) => account.id == _accountId)
@@ -227,6 +228,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                 ],
                 onChanged: (id) => setState(() => _accountId = id),
               ),
+              const SizedBox(height: 12),
               ExpansionTile(
                 title: const Text('Ícone da meta'),
                 tilePadding: EdgeInsets.zero,
