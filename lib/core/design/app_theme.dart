@@ -370,7 +370,7 @@ ThemeData appTheme(Brightness brightness, WindowSizeClass size, int accent) {
       checkmarkColor: primary,
       side: BorderSide(color: outline),
       shape: pill,
-      labelStyle: text.labelMedium,
+      labelStyle: text.labelMedium!.copyWith(color: scheme.onSurface),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     ),
     listTileTheme: ListTileThemeData(

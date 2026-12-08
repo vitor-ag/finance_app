@@ -56,6 +56,60 @@ void compactViewport(WidgetTester tester) {
 Finder money(String value) => find.text(value, findRichText: true);
 
 void main() {
+  testWidgets('Aparência keeps every option readable when changing themes', (
+    tester,
+  ) async {
+    compactViewport(tester);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: const MyApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openSettingsPage(tester, 'Aparência');
+
+      for (final (mode, brightness) in [
+        ('Escuro', Brightness.dark),
+        ('Claro', Brightness.light),
+      ]) {
+        await tester.tap(find.widgetWithText(ChoiceChip, mode));
+        await tester.pumpAndSettle();
+        final chips = find.byType(ChoiceChip);
+        final theme = Theme.of(tester.element(chips.first));
+        expect(theme.brightness, brightness);
+        expect(chips, findsNWidgets(7));
+
+        for (final chip in chips.evaluate()) {
+          final option = chip.widget as ChoiceChip;
+          final label = (option.label as Text).data!;
+          final renderedLabel = tester.widget<RichText>(
+            find.text(label, findRichText: true),
+          );
+          final foreground = renderedLabel.text.style?.color;
+          expect(foreground, isNotNull, reason: '$label em $mode');
+          final background = option.selected
+              ? theme.chipTheme.selectedColor!
+              : theme.chipTheme.backgroundColor!;
+          final luminances = [
+            foreground!.computeLuminance(),
+            background.computeLuminance(),
+          ]..sort();
+          final contrast = (luminances.last + .05) / (luminances.first + .05);
+          expect(
+            contrast,
+            greaterThanOrEqualTo(4.5),
+            reason: '$label em $mode',
+          );
+        }
+      }
+    } finally {
+      await closeTestDatabase(tester, db);
+    }
+  });
+
   testWidgets(
     'Notificações saves the preferences, schedules a bill and sends a test',
     (tester) async {
