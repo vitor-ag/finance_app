@@ -55,6 +55,17 @@ void compactViewport(WidgetTester tester) {
 
 Finder money(String value) => find.text(value, findRichText: true);
 
+Future<void> chooseTransactionAccount(WidgetTester tester, String name) async {
+  final account = find.byWidgetPredicate(
+    (widget) => widget is DropdownButtonFormField<int>,
+  );
+  await tester.ensureVisible(account);
+  await tester.tap(account);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name).hitTestable().last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('Aparência keeps every option readable when changing themes', (
     tester,
@@ -275,6 +286,7 @@ void main() {
       '2,50',
     );
     await tester.pump();
+    await chooseTransactionAccount(tester, 'Carteira');
     final save = find.text('Salvar lançamento');
     await tester.ensureVisible(save);
     await tester.tap(save);
@@ -593,7 +605,14 @@ void main() {
 
     // Tap "Salvar Lançamento"
     await tester.pump();
-    final saveEntry = find.text('Salvar lançamento');
+    final saveEntry = find.widgetWithText(FilledButton, 'Salvar lançamento');
+    for (final label in ['Receita', 'Despesa']) {
+      await tester.tap(find.widgetWithText(ChoiceChip, label));
+      await tester.pumpAndSettle();
+      expect(find.text('Selecione uma conta'), findsOneWidget);
+      expect(tester.widget<FilledButton>(saveEntry).onPressed, isNull);
+    }
+    await chooseTransactionAccount(tester, 'Nubank');
     await tester.ensureVisible(saveEntry);
     await tester.tap(saveEntry);
     await tester.pumpAndSettle();
@@ -624,6 +643,7 @@ void main() {
     await tester.tap(find.byTooltip('Novo lançamento').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Valor (R\$)'), '20');
+    await chooseTransactionAccount(tester, 'Carteira');
 
     await tester.pump();
     final save = find.text('Salvar lançamento');

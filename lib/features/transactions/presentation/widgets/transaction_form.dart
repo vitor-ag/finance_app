@@ -309,7 +309,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
         .toList();
     final origin =
         origins.where((item) => item.id == _accountId).firstOrNull ??
-        origins.firstOrNull;
+        (transfer && _accountId == null ? origins.firstOrNull : null);
     final destinations = list
         .where(
           (item) =>
@@ -407,6 +407,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                   key: ValueKey((transfer, origin?.id)),
                   initialValue: origin?.id,
                   isExpanded: true,
+                  hint: const Text('Selecione uma conta'),
                   decoration: InputDecoration(
                     labelText: transfer ? 'Conta de origem' : 'Conta',
                   ),
