@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../../../core/design/amount_keypad.dart';
 import '../../../../core/design/app_theme.dart';
 import '../../../../core/design/category_style.dart';
 import '../../../../core/design/components.dart';
@@ -66,7 +65,6 @@ class TransactionForm extends ConsumerStatefulWidget {
 
 class _TransactionFormState extends ConsumerState<TransactionForm> {
   final _form = GlobalKey<FormState>();
-  final _amountFocus = FocusNode();
   late final TextEditingController _amount, _description, _note, _source;
   late String _type;
   late DateTime _date;
@@ -76,7 +74,6 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   String? _frequency;
   DateTime? _until;
   bool _saving = false;
-  bool? _keypad;
 
   Transaction? get _editing => widget.duplicate ? null : widget.source;
 
@@ -109,7 +106,6 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     _description.dispose();
     _note.dispose();
     _source.dispose();
-    _amountFocus.dispose();
     super.dispose();
   }
 
@@ -244,17 +240,6 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     }
   }
 
-  void _key(String key) {
-    final value = _amount.text;
-    if (key == '⌫') {
-      if (value.isNotEmpty) _amount.text = value.substring(0, value.length - 1);
-      return;
-    }
-    final next = value + key;
-    if (RegExp(r'^\d{1,14}([,.]\d{0,2})?$').hasMatch(next)) _amount.text = next;
-    _amount.selection = TextSelection.collapsed(offset: _amount.text.length);
-  }
-
   Future<void> _pickCategory(List<Category> choices) async {
     final selected = await showAppBottomSheet<int>(
       context: context,
@@ -339,10 +324,6 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       'expense' => colors.expenseText,
       _ => theme.colorScheme.primary,
     };
-    final keypad =
-        _keypad ??
-        (theme.platform == TargetPlatform.android ||
-            theme.platform == TargetPlatform.iOS);
     final title = widget.duplicate
         ? 'Duplicar lançamento'
         : _editing == null
@@ -541,42 +522,16 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
         ],
       ],
     );
-    final amountPanel = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextFormField(
-          controller: _amount,
-          focusNode: _amountFocus,
-          keyboardType: keypad
-              ? TextInputType.none
-              : const TextInputType.numberWithOptions(decimal: true),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.displayLarge?.copyWith(color: color),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
-            LengthLimitingTextInputFormatter(17),
-          ],
-          decoration: InputDecoration(
-            labelText: 'Valor (R\$)',
-            hintText: '0,00',
-            suffixIcon: IconButton(
-              tooltip: keypad
-                  ? 'Usar teclado do aparelho'
-                  : 'Mostrar teclado de valores',
-              icon: const Icon(Symbols.keyboard_rounded),
-              onPressed: () => setState(() {
-                _keypad = !keypad;
-                if (keypad) _amountFocus.requestFocus();
-              }),
-            ),
-          ),
-        ),
-        if (keypad)
-          AmountKeypad(
-            onKey: _key,
-            onDone: () => setState(() => _keypad = false),
-          ),
-      ],
+    final amountPanel = TextFormField(
+      controller: _amount,
+      keyboardType: TextInputType.number,
+      textAlign: TextAlign.center,
+      style: theme.textTheme.displayLarge?.copyWith(color: color),
+      inputFormatters: const [_CentAmountFormatter()],
+      decoration: const InputDecoration(
+        labelText: 'Valor (R\$)',
+        hintText: '0,00',
+      ),
     );
 
     return SafeArea(
@@ -680,6 +635,57 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CentAmountFormatter extends TextInputFormatter {
+  const _CentAmountFormatter();
+
+  static final _validCharacters = RegExp(r'^\d*[,.]?\d*$');
+  static final _separator = RegExp(r'[,.]');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (!newValue.composing.isCollapsed || newValue.text.isEmpty) {
+      return newValue;
+    }
+    if (!_validCharacters.hasMatch(newValue.text)) return oldValue;
+
+    // A decimal pasted into an empty or fully selected field is already in reais.
+    final replacesAmount =
+        oldValue.text.isEmpty ||
+        (oldValue.selection.start == 0 &&
+            oldValue.selection.end == oldValue.text.length);
+    final digits = newValue.text.replaceAll(_separator, '');
+    final cents = replacesAmount && _separator.hasMatch(newValue.text)
+        ? parseBrlCents(newValue.text)
+        : int.tryParse(digits);
+    if (cents == null || cents > maxMoneyCents) return oldValue;
+
+    if (oldValue.text == '0,00' && cents == 0 && digits.length < 3) {
+      return const TextEditingValue(
+        selection: TextSelection.collapsed(offset: 0),
+      );
+    }
+
+    final formatted = brlInput(cents);
+    final cursor = newValue.selection.extentOffset;
+    final digitsAfterCursor = cursor < 0
+        ? 0
+        : newValue.text.substring(cursor).replaceAll(_separator, '').length;
+    final offset = formatted.length - digitsAfterCursor;
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(
+        offset: (offset <= formatted.length - 2 ? offset - 1 : offset).clamp(
+          0,
+          formatted.length,
         ),
       ),
     );

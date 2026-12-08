@@ -597,14 +597,39 @@ void main() {
     await tester.tap(find.byTooltip('Novo lançamento').first);
     await tester.pumpAndSettle();
 
-    // Enter amount
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Valor (R\$)'),
-      '50.00',
+    final amount = find.widgetWithText(TextField, 'Valor (R\$)');
+    final field = tester.widget<TextField>(amount);
+    expect(field.keyboardType, TextInputType.number);
+    expect(find.byTooltip('Usar teclado do aparelho'), findsNothing);
+    expect(find.byTooltip('Mostrar teclado de valores'), findsNothing);
+    await tester.showKeyboard(amount);
+    final controller = field.controller!;
+    for (final (digit, shown) in [
+      ('5', '0,05'),
+      ('0', '0,50'),
+      ('0', '5,00'),
+      ('0', '50,00'),
+      ('1', '500,01'),
+    ]) {
+      final input = controller.text + digit;
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: input,
+          selection: TextSelection.collapsed(offset: input.length),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, shown);
+    }
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '500,0',
+        selection: TextSelection.collapsed(offset: 5),
+      ),
     );
-
-    // Tap "Salvar Lançamento"
     await tester.pump();
+    expect(controller.text, '50,00');
+
     final saveEntry = find.widgetWithText(FilledButton, 'Salvar lançamento');
     for (final label in ['Receita', 'Despesa']) {
       await tester.tap(find.widgetWithText(ChoiceChip, label));
@@ -642,7 +667,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Novo lançamento').first);
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'Valor (R\$)'), '20');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Valor (R\$)'),
+      '2000',
+    );
     await chooseTransactionAccount(tester, 'Carteira');
 
     await tester.pump();
@@ -663,7 +691,10 @@ void main() {
 
     await saveForm();
     await selectAction('Editar');
-    await tester.enterText(find.widgetWithText(TextField, 'Valor (R\$)'), '25');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Valor (R\$)'),
+      '2500',
+    );
     await saveForm();
     await selectAction('Histórico de alterações');
     expect(find.textContaining('Saída · R\$ 20,00'), findsOneWidget);
